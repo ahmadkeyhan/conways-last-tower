@@ -4,7 +4,6 @@
 // and version-checks it) — do NOT bundle the SDK. To refresh it, re-copy
 // node_modules/@fxhash/project-sdk/dist/fxhash.min.js into public/.
 import type { RulesetName } from './engine';
-import type { StampTier } from './stamps';
 import { deriveSkin, type Skin } from './skin';
 import {
   weightedPick, sampleDensity, rarityTier,
@@ -34,7 +33,6 @@ declare global {
 export type TokenTraits = {
   gridSize:     number;        // grid dimension (N), sampled within the grid tier
   ruleset:      RulesetName;
-  stampTier:    StampTier;     // internal — edit-mode stamp library (not a feature)
   historyDepth: number;        // internal — max generations stored (not a feature)
   seedDensity:  number;        // opening-soup live fraction (ruleset-aware band)
   // Simplex seeding params (internal — not features)
@@ -83,7 +81,6 @@ export function initFx(): FxContext {
 
   const rng = () => api.rand();
 
-  const pick = <T,>(choices: T[]): T => choices[Math.floor(rng() * choices.length)];
   const lerp = (min: number, max: number): number => Math.floor(rng() * (max - min + 1)) + min;
 
   // ── Weighted draws (fixed order — deterministic per seed) ─────────────────
@@ -105,16 +102,15 @@ export function initFx(): FxContext {
   // Hidden opening intensity — sampled per token, not a feature or rarity axis.
   const seedDensity = sampleDensity(rng, ruleset);
 
-  // Simplex seeding params (consumed by seedWithNoise in App).
+  // Simplex seeding params. Attempt 1 of the soup gate uses these.
   const noiseFrequency = 0.08 + rng() * 0.12; // 0.08–0.20
   const noiseOffsetX   = rng() * 1000;
   const noiseOffsetY   = rng() * 1000;
 
   const shape = weightedPick(rng, SHAPE_WEIGHTS);
 
-  // Internal-only traits (not features); drawn last so they don't perturb the
+  // Internal-only trait (not a feature); drawn last so it doesn't perturb the
   // rarity-relevant stream above.
-  const stampTier    = pick([1, 2, 3, 4, 5, 6]) as StampTier;
   const historyDepth = lerp(100, 200);
 
   // ── Rarity score → tier ───────────────────────────────────────────────────
@@ -127,7 +123,7 @@ export function initFx(): FxContext {
   const rarity = rarityTier(points);
 
   const traits: TokenTraits = {
-    gridSize, ruleset, stampTier, historyDepth, seedDensity,
+    gridSize, ruleset, historyDepth, seedDensity,
     noiseFrequency, noiseOffsetX, noiseOffsetY,
     skinId: skin.id, accent: accentVariant, palette: paletteMode, shape, rarity,
   };

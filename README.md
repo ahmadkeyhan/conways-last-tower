@@ -1,73 +1,50 @@
-# React + TypeScript + Vite
+# Conway's Last Tower
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Each generation of Life is one floor of a voxel tower. The fxhash seed fixes the ruleset, the grid-size tier, the voxel shape, the skin, the visual (palette and cap), the rarity, and the opening soup. Restart always returns to that soup.
 
-Currently, two official plugins are available:
+The live token plays. The thumbnail is the tower after it has grown into a full cube, with the UI hidden.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Controls
 
-## React Compiler
+- Space — play / pause. In edit mode, Space starts from the canvas.
+- While paused: Left / Right step one generation. The scrubber walks the retained history.
+- Edit — collapse the tower to the current layer and draw.
+- Clear — wipe the canvas (edit mode).
+- Restart — back to the token's generation 0, at the token's full grid size.
+- R — rotate the selected stamp. F — flip it. Esc — drop the stamp.
+- Grid slider — edit mode only. Shrinks or grows the canvas between 8 and the token's grid size. The existing drawing stays centered.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Traits
 
-## Expanding the ESLint configuration
+Rarity is a public feature (`Common` through `Legendary`), scored from the other traits. It is not a separate roll.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+| Feature | Values |
+| --- | --- |
+| Ruleset | Classic, HighLife, Day & Night, Maze |
+| Shape | Cube, Cylinder, Sphere |
+| Grid Size | Small (64–85), Medium (86–106), Large (107–128) |
+| Skin | Hue family, or Greyscale / Spectrum when the palette overrides it |
+| Visual | Palette tower and cap, e.g. `Colored Tower / White Cap` |
+| Rarity | Common, Uncommon, Rare, Epic, Legendary |
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Develop
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev
+npm run test
+npm run build
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Deploy the `dist` folder. It already contains `fxhash.min.js`. The snippet stays a separate file. Do not bundle it.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Mint checklist
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Set these on the fxhash release form:
+
+- Capture trigger: `$fx.preview()`. The capture path in `src/App.tsx` calls it after the tower is a full cube.
+- Turn GPU capture on. The image is a Three.js WebGL frame. A CPU capture comes out blank.
+- Leave fast-capture off. That context runs without a GPU.
+- The platform still snapshots at 300 seconds if `preview()` never fires. The code fires it as soon as the cube is committed.
+
+A local Large Day & Night capture (`110×110`, eight soup attempts, `?preview=1`) took about 140 ms for the soup gate and about 250 ms to fast-forward the cube and draw the frame. That stays on the main thread. It does not need to be split across frames.

@@ -184,23 +184,3 @@ export function deriveSkin(rng: () => number, opts: SkinOptions): Skin {
     noiseMap,
   };
 }
-
-export const FALLBACK_SKIN: Skin = {
-  id:   'stone',
-  name: 'Stone',
-
-  accentColor:      'hsl(246, 77%, 59%)',
-  accentNoiseColor: 'hsl(268, 80%, 61%)',
-
-  towerColor:      'hsl(0, 0%, 41%)',
-  towerNoiseColor: 'hsl(0, 0%, 27%)',
-
-  dyingColor:      'hsl(140, 60%, 52%)',
-  groundColor:     'hsl(0, 0%, 27%)',
-
-  backgroundColor: 'hsl(0, 0%, 12%)',
-  gridColor:       '#ffffff',
-
-  paletteMode: 'colored',
-  accentMode:  'solid',
-};

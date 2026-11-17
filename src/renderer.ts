@@ -34,16 +34,6 @@ function cellNoise(row: number, col: number, layer: number, salt: number): boole
   return ((h ^ (h >>> 15)) >>> 0) / 0xffffffff < NOISE_RATIO;
 }
 
-// Kept for interaction.ts pixel → grid-cell hit-testing.
-export function toIso(
-  col: number, row: number, z: number, tw: number,
-): { x: number; y: number } {
-  return {
-    x: (col - row) * (tw / 2),
-    y: (col + row) * (tw / 4) - z * (tw / 2),
-  };
-}
-
 // ── Renderer ──────────────────────────────────────────────────────────────────
 //
 // Architecture:

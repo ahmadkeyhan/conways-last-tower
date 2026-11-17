@@ -9,19 +9,6 @@ export type StampCategory =
   | 'gun'
   | 'gemini';
 
-// Stamp library tier — higher tiers include all lower tiers
-// still-life=1, oscillator=2, spaceship=3, methuselah=4, gun=5, gemini=6
-export type StampTier = 1 | 2 | 3 | 4 | 5 | 6;
-
-export const TIER_BY_CATEGORY: Record<StampCategory, StampTier> = {
-  'still-life':  1,
-  'oscillator':  2,
-  'spaceship':   3,
-  'methuselah':  4,
-  'gun':         5,
-  'gemini':      6,
-};
-
 export type Stamp = {
   id: string;
   name: string;
@@ -212,10 +199,6 @@ export const ALL_STAMPS: Stamp[] = [
   R_PENTOMINO, ACORN, DIEHARD,
   GOSPER_GLIDER_GUN,
 ];
-
-export function getStampsForTier(tier: StampTier): Stamp[] {
-  return ALL_STAMPS.filter(s => TIER_BY_CATEGORY[s.category] <= tier);
-}
 
 export function getStampById(id: string): Stamp | undefined {
   return ALL_STAMPS.find(s => s.id === id);

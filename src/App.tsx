@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import {
-  createGrid, seedWithNoise, step, cloneGrid, History, RULESETS,
+  createGrid, step, cloneGrid, History, RULESETS,
   getCell, setCell, innerSnapshot, countAlive,
 } from './engine';
 import type { Grid } from './engine';
@@ -12,6 +12,7 @@ import { getStampById, rotatePattern, flipPattern } from './stamps';
 import type { Stamp, StampPattern } from './stamps';
 import { initFx } from './fxhash';
 import type { FxContext } from './fxhash';
+import { selectOpeningSoup } from './liveness';
 
 // Smallest grid the user can shrink the canvas to in edit mode. On a torus an
 // 8×8 world still has room for blinkers, toads, beacons and a glider that
@@ -73,14 +74,15 @@ export default function App() {
     let   gridN = N;                    // current active grid size (editable)
 
     let history = new History(traits.historyDepth);
-    // The opening soup is a token trait: simplex-noise clustered seed at the
-    // sampled density + ruleset guards, captured immutably so Restart replays
-    // the exact same generation 0.
-    let grid = seedWithNoise(
-      gridN, gridN, traits.seedDensity,
-      traits.noiseFrequency, traits.noiseOffsetX, traits.noiseOffsetY,
-      traits.ruleset, rng,
-    );
+    // The opening soup is a token trait: simplex-noise clustered seed, then a
+    // liveness gate that re-rolls soups which stall or fall into a short loop.
+    // Captured immutably so Restart replays the exact same generation 0.
+    let grid = selectOpeningSoup(gridN, traits.ruleset, {
+      density: traits.seedDensity,
+      frequency: traits.noiseFrequency,
+      offsetX: traits.noiseOffsetX,
+      offsetY: traits.noiseOffsetY,
+    }, rng);
     const initialSoup = cloneGrid(grid); // token's gen-0, captured once at size N
     history.push(grid);
 
@@ -457,7 +459,7 @@ export default function App() {
         history.push(grid);
         renderer.commitLayer(history.peek()!);
         lastStep = t;
-        updateInfo(`Gen ${history.totalGenerations}  |  ${traits.ruleset}  |  ${N}×${N}  |  population ${countAlive(grid)}`);
+        updateInfo(`Gen ${history.totalGenerations}  |  ${traits.ruleset}  |  ${gridN}×${gridN}  |  population ${countAlive(grid)}`);
       }
 
       renderer.render();
