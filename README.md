@@ -1,6 +1,6 @@
 # Conway's Last Tower
 
-Each generation of Life is one floor of a voxel tower. The fxhash seed fixes the ruleset, the grid-size tier, the voxel shape, the skin, the visual (palette and cap), the rarity, and the opening soup. Restart always returns to that soup.
+Each generation of Life is one floor of a voxel tower. The bootloader seed fixes the ruleset, the grid-size tier, the voxel shape, the skin, the visual (palette and cap), the rarity, and the opening soup. Restart always returns to that soup.
 
 The live token plays. The thumbnail is the tower after it has grown into a full cube, with the UI hidden.
 
@@ -36,15 +36,18 @@ npm run test
 npm run build
 ```
 
-Deploy the `dist` folder. It already contains `fxhash.min.js`. The snippet stays a separate file. Do not bundle it.
+`public/bootloader.js` is the boot:web@1.0.0 runtime. Vite copies it into `dist`. Leave the script tag in `index.html` as a plain script. Do not bundle it.
 
-## Mint checklist
+Local seed: `?s=` plus 64 hex characters. Thumbnail path: add `&c=true`.
 
-Set these on the fxhash release form:
+## Mint
 
-- Capture trigger: `$fx.preview()`. The capture path in `src/App.tsx` calls it after the tower is a full cube.
-- Turn GPU capture on. The image is a Three.js WebGL frame. A CPU capture comes out blank.
-- Leave fast-capture off. That context runs without a GPU.
-- The platform still snapshots at 300 seconds if `preview()` never fires. The code fires it as soon as the cube is committed.
+Zip the **contents** of `dist`, so these sit at the root of the zip:
 
-A local Large Day & Night capture (`110×110`, eight soup attempts, `?preview=1`) took about 140 ms for the soup gate and about 250 ms to fast-forward the cube and draw the frame. That stays on the main thread. It does not need to be split across frames.
+- `index.html`
+- `bootloader.js`
+- `manifest.json` (`boot:web@1.0.0`, capture mode `trigger`, 1200×1200)
+
+Upload that zip as a generic-web project. `src/App.tsx` calls `$bootloader.capture()` after the tower is a full cube and one WebGL frame is drawn. Trigger mode waits for that call. The thumbnail is a Three.js frame, so the capture browser needs WebGL.
+
+A local Large Day & Night capture (`110×110`, eight soup attempts) took about 140 ms for the soup gate and about 250 ms to fast-forward the cube and draw the frame. That stays on the main thread.

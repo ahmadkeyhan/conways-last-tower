@@ -10,8 +10,8 @@ import Controls from './Controls';
 import StampPanel from './StampPanel';
 import { getStampById, rotatePattern, flipPattern } from './stamps';
 import type { Stamp, StampPattern } from './stamps';
-import { initFx } from './fxhash';
-import type { FxContext } from './fxhash';
+import { initBoot } from './bootloader';
+import type { BootContext } from './bootloader';
 import { selectOpeningSoup } from './liveness';
 
 // Smallest grid the user can shrink the canvas to in edit mode. On a torus an
@@ -51,23 +51,23 @@ export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const infoRef   = useRef<HTMLDivElement>(null);
   const simRef    = useRef<SimAPI | null>(null);
-  // Once-only fxhash init — the lazy guard survives StrictMode's double render
-  // and avoids registering features twice. Shared by the effect and the JSX
-  // below (the --accent CSS var), so both see the same seed-derived skin.
-  const fxRef     = useRef<FxContext | null>(null);
-  if (!fxRef.current) fxRef.current = initFx();
+  // Once-only bootloader init — the lazy guard survives StrictMode's double
+  // render and avoids registering features twice. Shared by the effect and the
+  // JSX below (the --accent CSS var), so both see the same seed-derived skin.
+  const bootRef   = useRef<BootContext | null>(null);
+  if (!bootRef.current) bootRef.current = initBoot();
   const [ui, setUi] = useState<UiState>({
     playing: true, editing: false, selectedStamp: null,
     scrubIndex: 0, scrubMax: 0, genLabel: '',
-    gridSize: fxRef.current.traits.gridSize,
-    minGrid: Math.min(MIN_GRID, fxRef.current.traits.gridSize),
-    maxGrid: fxRef.current.traits.gridSize,
+    gridSize: bootRef.current.traits.gridSize,
+    minGrid: Math.min(MIN_GRID, bootRef.current.traits.gridSize),
+    maxGrid: bootRef.current.traits.gridSize,
   });
 
   useEffect(() => {
     const canvas = canvasRef.current!;
 
-    const { rng, traits, skin, isCapture, preview } = fxRef.current!;
+    const { rng, traits, skin, isCapture, capture } = bootRef.current!;
     const ruleset = RULESETS[traits.ruleset];
     const N = traits.gridSize;          // token's max grid size (trait)
     const minGrid = Math.min(MIN_GRID, N);
@@ -469,7 +469,7 @@ export default function App() {
     if (isCapture) {
       // Capture path: fast-forward to a full cube (one generation per grid row),
       // freeze at the isometric corner (ground + UI hidden), render one framed
-      // frame, then trigger the fxhash snapshot.
+      // frame, then tell bootloader the thumbnail is ready.
       const CAPTURE_GEN = N+1; // grid size → the tower is a complete N×N×N cube
       while (history.totalGenerations < CAPTURE_GEN) {
         grid = step(grid, ruleset);
@@ -477,7 +477,7 @@ export default function App() {
         renderer.commitLayer(history.peek()!);
       }
       renderer.renderCapture();
-      preview();
+      capture();
     } else {
       raf = requestAnimationFrame(loop);
     }
@@ -500,11 +500,11 @@ export default function App() {
     <div
       id="app"
       className={ui.editing ? 'editing' : ''}
-      style={{ '--accent': fxRef.current!.skin.accentColor } as CSSProperties}
+      style={{ '--accent': bootRef.current!.skin.accentColor } as CSSProperties}
     >
       <canvas ref={canvasRef} id="game-canvas" />
-      {/* Overlay hidden in the fxhash capture environment — clean canvas only. */}
-      {!fxRef.current!.isCapture && (
+      {/* Overlay hidden while bootloader captures the thumbnail. */}
+      {!bootRef.current!.isCapture && (
       <div id="ui-overlay">
         <div ref={infoRef} id="info-bar" />
         <Controls

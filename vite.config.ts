@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
 export default defineConfig({
-  // Relative asset URLs — fxhash serves the bundle from an arbitrary path / IPFS.
+  // Relative asset URLs — bootloader publishes the zip to IPFS.
   base: './',
   plugins: [react()],
   test: {

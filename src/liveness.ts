@@ -227,7 +227,7 @@ function rankReason(ruleset: RulesetName, score: SoupScore): string {
   return `${period}, pop miss ${miss}, change ${score.change.toFixed(3)}`;
 }
 
-// Same ranges as the opening draw in initFx. Only called after a candidate fails,
+// Same ranges as the opening draw in initBoot. Only called after a candidate fails,
 // which is after features() has already run.
 function resample(rng: () => number, ruleset: RulesetName): SoupParams {
   return {
