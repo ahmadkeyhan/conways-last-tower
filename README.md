@@ -40,6 +40,8 @@ npm run build
 
 Local seed: `?s=` plus 64 hex characters. Thumbnail path: add `&c=true`.
 
+With `npm run dev` running, open `/sheet.html` to generate batches of 128 tokens. Artwork renders automatically as cards come into view. Select feature values to filter the batch, or click an artwork to open the live token in a new tab. The production build in `dist` excludes the contact sheet.
+
 ## Mint
 
 Zip the **contents** of `dist`, so these sit at the root of the zip:

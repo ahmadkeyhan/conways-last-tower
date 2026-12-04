@@ -589,12 +589,14 @@ export class Renderer {
   // (grid-size change). The WebGL context itself is reused by the next renderer.
   dispose(): void {
     this.scene.traverse((obj) => {
+      if (obj instanceof THREE.InstancedMesh) obj.dispose();
       const mesh = obj as THREE.Mesh;
       if (mesh.geometry) mesh.geometry.dispose();
       const mat = (mesh as { material?: THREE.Material | THREE.Material[] }).material;
       if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
       else if (mat) mat.dispose();
     });
+    this.sun.shadow.dispose();
     this.gl.dispose();
   }
 

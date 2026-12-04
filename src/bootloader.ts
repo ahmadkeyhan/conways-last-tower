@@ -67,11 +67,7 @@ const ACCENT_CAP: Record<AccentVariant, string> = {
   Chrome:        'Chrome Cap',
 };
 
-export function initBoot(): BootContext {
-  const api = window.$bootloader;
-
-  const rng = () => api.rnd();
-
+export function deriveToken(rng: () => number) {
   const lerp = (min: number, max: number): number => Math.floor(rng() * (max - min + 1)) + min;
 
   // Fixed draw order, deterministic per seed:
@@ -123,14 +119,23 @@ export function initBoot(): BootContext {
 
   const visual = `${PALETTE_LABEL[paletteMode]} / ${ACCENT_CAP[accentVariant]}`;
 
-  api.setFeatures({
+  const features = {
     'Ruleset':   RULESET_LABEL[ruleset],
     'Shape':     SHAPE_LABEL[shape],
     'Grid Size': gridTier,
     'Skin':      skinFeature,
     'Visual':    visual,
     'Rarity':    rarity,
-  });
+  };
+
+  return { traits, skin, features };
+}
+
+export function initBoot(): BootContext {
+  const api = window.$bootloader;
+  const rng = () => api.rnd();
+  const { traits, skin, features } = deriveToken(rng);
+  api.setFeatures(features);
 
   return {
     rng, traits, skin,
