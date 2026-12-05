@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  countAlive, createGrid, getCell, History, RULESETS, seedWithNoise, setCell, step,
+  countAlive, createGrid, editableRulesets, getCell, History, RULESETS, seedWithNoise, setCell, step,
 } from '../src/engine';
-import type { GridBuffer } from '../src/engine';
+import type { GridBuffer, RulesetName } from '../src/engine';
 import { scoreSoup, selectOpeningSoup } from '../src/liveness';
 import type { SoupDraw, SoupParams } from '../src/liveness';
 
@@ -21,6 +21,16 @@ function bytes(grid: { data: Uint8Array }): number[] {
 }
 
 describe('engine', () => {
+  it.each<[RulesetName, RulesetName[]]>([
+    ['classic', ['classic']],
+    ['highlife', ['classic', 'highlife']],
+    ['daynight', ['classic', 'highlife', 'daynight']],
+    ['maze', ['classic', 'highlife', 'daynight', 'maze']],
+    ['brain', ['brain']],
+  ])('caps edit-mode rules at %s', (minted, allowed) => {
+    expect(editableRulesets(minted)).toEqual(allowed);
+  });
+
   it('blinker is period 2', () => {
     const g0 = createGrid(5, 5);
     setCell(g0, 2, 1, 1);

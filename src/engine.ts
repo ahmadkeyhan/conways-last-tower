@@ -46,6 +46,13 @@ export const RULESETS = {
 
 export type RulesetName = keyof typeof RULESETS;
 
+const EDITABLE_RULESETS: readonly RulesetName[] = ['classic', 'highlife', 'daynight', 'maze'];
+
+export function editableRulesets(minted: RulesetName): readonly RulesetName[] {
+  const ceiling = EDITABLE_RULESETS.indexOf(minted);
+  return ceiling === -1 ? [minted] : EDITABLE_RULESETS.slice(0, ceiling + 1);
+}
+
 // ── Grid primitives ───────────────────────────────────────────────────────────
 
 export function createGrid(rows: number, cols: number): GridBuffer {

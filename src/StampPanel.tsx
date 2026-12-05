@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { ALL_STAMPS } from './stamps';
 import type { Stamp, StampCategory } from './stamps';
+import { RULESET_LABEL } from './bootloader';
+import type { RulesetName } from './engine';
 
 const SECTIONS: { label: string; category: StampCategory }[] = [
   { label: 'Still Lifes', category: 'still-life' },
@@ -17,6 +19,9 @@ export type StampPanelProps = {
   minGrid: number;
   maxGrid: number;
   onGridSize: (n: number) => void; // commit a new grid size (rebuilds the canvas)
+  ruleset: RulesetName;
+  allowedRulesets: readonly RulesetName[];
+  onRuleset: (name: RulesetName) => void;
   onSelect: (id: string) => void;  // selecting the current stamp deselects it
   onRotate: () => void;
   onFlip: () => void;
@@ -52,7 +57,8 @@ function GridSizeControl({
 }
 
 export default function StampPanel({
-  selectedId, gridSize, minGrid, maxGrid, onGridSize, onSelect, onRotate, onFlip,
+  selectedId, gridSize, minGrid, maxGrid, onGridSize,
+  ruleset, allowedRulesets, onRuleset, onSelect, onRotate, onFlip,
 }: StampPanelProps) {
   return (
     <div id="stamp-panel">
@@ -103,6 +109,23 @@ export default function StampPanel({
         maxGrid={maxGrid}
         onGridSize={onGridSize}
       />
+      <fieldset className="stamp-section" id="edit-ruleset" disabled={allowedRulesets.length <= 1}>
+        <legend className="stamp-section-title">Ruleset</legend>
+        <div className="ruleset-options">
+          {allowedRulesets.map(name => (
+            <label key={name}>
+              <input
+                type="radio"
+                name="edit-ruleset"
+                value={name}
+                checked={ruleset === name}
+                onChange={() => onRuleset(name)}
+              />
+              <span>{RULESET_LABEL[name]}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
     </div>
   );
 }

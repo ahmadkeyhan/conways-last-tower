@@ -13,6 +13,7 @@ The live token plays. The thumbnail is the tower after it has grown into a full 
 - Restart — back to the token's generation 0, at the token's full grid size.
 - R — rotate the selected stamp. F — flip it. Esc — drop the stamp.
 - Grid slider — edit mode only. Shrinks or grows the canvas between 8 and the token's grid size. The existing drawing stays centered.
+- Ruleset — edit mode only. Choose the minted ruleset or one below it in this order from lowest to highest, Classic, HighLife, Day & Night, Maze. Start applies the selection to the edited canvas. Restart restores the minted ruleset and opening soup.
 
 ## Traits
 

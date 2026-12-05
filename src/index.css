@@ -134,6 +134,7 @@ html, body, #root {
 
 #app.editing #game-canvas {
   cursor: crosshair;
+  touch-action: none;
 }
 
 #stamp-panel {
@@ -170,6 +171,36 @@ html, body, #root {
   accent-color: var(--accent, #ffffff);
 }
 
+#edit-ruleset {
+  min-inline-size: 0;
+  border: 0;
+}
+
+#edit-ruleset .ruleset-options {
+  display: flex;
+  flex-direction: column;
+}
+
+#edit-ruleset label {
+  position: relative;
+}
+
+#edit-ruleset input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+#edit-ruleset input:focus-visible + span {
+  outline: 1px solid currentColor;
+  outline-offset: -1px;
+}
+
+#edit-ruleset:disabled span {
+  cursor: default;
+}
+
 .stamp-section-title {
   color: rgba(255, 255, 255, 0.3);
   letter-spacing: 0.08em;
@@ -178,7 +209,9 @@ html, body, #root {
   margin-bottom: 2px;
 }
 
-#stamp-panel button {
+#stamp-panel button,
+#edit-ruleset label span {
+  display: block;
   background: none;
   border: none;
   padding: 3px 6px;
@@ -189,11 +222,13 @@ html, body, #root {
   transition: color 0.15s;
 }
 
-#stamp-panel button:hover:not(:disabled) {
+#stamp-panel button:hover:not(:disabled),
+#edit-ruleset label:hover input:not(:disabled) + span {
   color: rgba(255, 255, 255, 0.95);
 }
 
-#stamp-panel button.selected {
+#stamp-panel button.selected,
+#edit-ruleset input:checked + span {
   color: var(--accent, #ffffff);
 }
 
@@ -227,25 +262,38 @@ html, body, #root {
   }
 }
 
-/* Portrait: a tall right-side stamp column would sit on top of the centered
-   tower. Dock the panel to the top of the screen and stack it as
-   gallery → rotate/flip → grid-size, leaving the canvas below and the info bar
-   pinned to the bottom. The gallery itself scrolls horizontally. */
-@media (orientation: portrait) {
+/* Give the edit panel, drawing canvas, and bottom controls their own space
+   on portrait screens and touch devices. The stamp gallery scrolls sideways. */
+@media (orientation: portrait), (pointer: coarse) {
+  #app.editing {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) calc(72px + env(safe-area-inset-bottom, 0px));
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #app.editing #ui-overlay {
+    display: contents;
+  }
+
+  #app.editing #game-canvas {
+    grid-row: 2;
+    min-height: 0;
+  }
+
   #stamp-panel {
-    inset: 0 0 auto 0;          /* full-width top block */
-    bottom: auto;
+    position: static;
+    grid-row: 1;
     transform: none;
-    max-width: none;
-    max-height: 50vh;
-    flex-direction: column;
+    min-width: 0;
+    max-height: 40dvh;
     gap: 8px;
     padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 10px;
-    overflow: hidden;
-    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0));
+    overflow-y: auto;
+    background: #111;
   }
 
   #stamp-gallery {
+    flex-shrink: 0;
     flex-direction: row;        /* categories scroll sideways */
     flex-wrap: nowrap;
     align-items: flex-start;
@@ -261,5 +309,22 @@ html, body, #root {
 
   #stamp-transform {
     align-self: center;
+  }
+
+  #edit-ruleset .ruleset-options {
+    flex-flow: row wrap;
+    gap: 0 6px;
+  }
+
+  #edit-ruleset label span {
+    padding-block: 7px;
+  }
+
+  #app.editing #controls {
+    bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+  }
+
+  #app.editing #info-bar {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   }
 }

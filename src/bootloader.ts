@@ -50,7 +50,7 @@ export type BootContext = {
   capture:   () => void;
 };
 
-const RULESET_LABEL: Record<RulesetName, string> = {
+export const RULESET_LABEL: Record<RulesetName, string> = {
   classic:  'Classic',
   highlife: 'HighLife',
   maze:     'Maze',

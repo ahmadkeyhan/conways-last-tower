@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import {
-  createGrid, step, cloneGrid, History, RULESETS,
+  createGrid, step, cloneGrid, History, RULESETS, editableRulesets,
   getCell, setCell, innerSnapshot, countAlive,
 } from './engine';
-import type { Grid } from './engine';
+import type { Grid, RulesetName } from './engine';
 import { Renderer } from './renderer';
 import Controls from './Controls';
 import StampPanel from './StampPanel';
@@ -30,6 +30,7 @@ type SimAPI = {
   enterEdit: () => void;
   clearCanvas: () => void;
   setGridSize: (n: number) => void;
+  setRuleset: (name: RulesetName) => void;
   selectStamp: (id: string) => void;
   rotateStamp: () => void;
   flipStamp: () => void;
@@ -45,6 +46,8 @@ type UiState = {
   gridSize: number;
   minGrid: number;
   maxGrid: number;
+  ruleset: RulesetName;
+  allowedRulesets: readonly RulesetName[];
 };
 
 export default function App() {
@@ -62,13 +65,16 @@ export default function App() {
     gridSize: bootRef.current.traits.gridSize,
     minGrid: Math.min(MIN_GRID, bootRef.current.traits.gridSize),
     maxGrid: bootRef.current.traits.gridSize,
+    ruleset: bootRef.current.traits.ruleset,
+    allowedRulesets: editableRulesets(bootRef.current.traits.ruleset),
   });
 
   useEffect(() => {
     const canvas = canvasRef.current!;
 
     const { rng, traits, skin, isCapture, capture } = bootRef.current!;
-    const ruleset = RULESETS[traits.ruleset];
+    let activeRuleset = traits.ruleset;
+    const allowedRulesets = editableRulesets(traits.ruleset);
     const N = traits.gridSize;          // token's max grid size (trait)
     const minGrid = Math.min(MIN_GRID, N);
     let   gridN = N;                    // current active grid size (editable)
@@ -102,10 +108,12 @@ export default function App() {
     });
 
     function resize() {
-      renderer.resize(window.innerWidth, window.innerHeight);
+      const { clientWidth, clientHeight } = canvas;
+      if (clientWidth > 0 && clientHeight > 0) renderer.resize(clientWidth, clientHeight);
     }
     resize();
-    window.addEventListener('resize', resize);
+    const canvasObserver = new ResizeObserver(resize);
+    canvasObserver.observe(canvas);
 
     // Commit the initial generation so there is always one layer in cache.
     // The live GridBuffer is ghost-padded — the renderer always receives
@@ -150,9 +158,11 @@ export default function App() {
         gridSize: gridN,
         minGrid,
         maxGrid: N,
+        ruleset: activeRuleset,
+        allowedRulesets,
       });
       if (paused) {
-        updateInfo(`paused @ gen ${genAt(scrubIndex)}  |  ${traits.ruleset}  |  ${gridN}×${gridN}`);
+        updateInfo(`paused @ gen ${genAt(scrubIndex)}  |  ${activeRuleset}  |  ${gridN}×${gridN}`);
       } else if (editing) {
         updateInfo(`edit  |  draw or stamp  |  ${gridN}×${gridN}`);
       }
@@ -203,7 +213,7 @@ export default function App() {
       } else {
         // At the tip: compute one new generation, stay paused.
         // (grid is untouched by scrubbing, so it is still the live buffer.)
-        grid = step(grid, ruleset);
+        grid = step(grid, RULESETS[activeRuleset]);
         history.push(grid);
         renderer.commitLayer(history.peek()!);
         scrubLayers = history.toArray();
@@ -222,6 +232,7 @@ export default function App() {
     // (The initial soup is a trait — restart always reproduces the same gen 0.)
     function restart() {
       if (gridN !== N) rebuildRenderer(N); // restart returns to the token's full grid
+      activeRuleset = traits.ruleset;
       history = new History(traits.historyDepth);
       grid = cloneGrid(initialSoup);
       history.push(grid);
@@ -267,7 +278,7 @@ export default function App() {
         historyDepth: traits.historyDepth,
         shape: traits.shape
       });
-      renderer.resize(window.innerWidth, window.innerHeight);
+      resize();
     }
 
     // Edit-mode only: resize the drawing canvas. The existing drawing is kept
@@ -299,6 +310,12 @@ export default function App() {
       renderer.setGhost(null);
       renderer.setEditView(true, true);              // snap (no glide) to top-down
       renderer.rebuildCache([innerSnapshot(grid)]);
+      syncUi();
+    }
+
+    function setRuleset(name: RulesetName) {
+      if (!editing || !allowedRulesets.includes(name)) return;
+      activeRuleset = name;
       syncUi();
     }
 
@@ -416,10 +433,11 @@ export default function App() {
 
     simRef.current = {
       playPause, stepBack, stepFwd, scrubTo, restart,
-      enterEdit, clearCanvas, setGridSize, selectStamp, rotateStamp, flipStamp,
+      enterEdit, clearCanvas, setGridSize, setRuleset, selectStamp, rotateStamp, flipStamp,
     };
 
     function onKey(e: KeyboardEvent) {
+      if (e.target instanceof HTMLInputElement && e.target.type === 'radio') return;
       if (editing) {
         if (e.code === 'Space')        { e.preventDefault(); startFromCanvas(); }
         else if (e.key === 'r' || e.key === 'R') rotateStamp();
@@ -455,11 +473,11 @@ export default function App() {
       if (!running) return;
 
       if (playing && t - lastStep >= STEP_MS) {
-        grid = step(grid, ruleset);
+        grid = step(grid, RULESETS[activeRuleset]);
         history.push(grid);
         renderer.commitLayer(history.peek()!);
         lastStep = t;
-        updateInfo(`Gen ${history.totalGenerations}  |  ${traits.ruleset}  |  ${gridN}×${gridN}  |  population ${countAlive(grid)}`);
+        updateInfo(`Gen ${history.totalGenerations}  |  ${activeRuleset}  |  ${gridN}×${gridN}  |  population ${countAlive(grid)}`);
       }
 
       renderer.render();
@@ -472,7 +490,7 @@ export default function App() {
       // frame, then tell bootloader the thumbnail is ready.
       const CAPTURE_GEN = N+1; // grid size → the tower is a complete N×N×N cube
       while (history.totalGenerations < CAPTURE_GEN) {
-        grid = step(grid, ruleset);
+        grid = step(grid, RULESETS[traits.ruleset]);
         history.push(grid);
         renderer.commitLayer(history.peek()!);
       }
@@ -486,7 +504,7 @@ export default function App() {
       running = false;
       simRef.current = null;
       cancelAnimationFrame(raf);
-      window.removeEventListener('resize', resize);
+      canvasObserver.disconnect();
       window.removeEventListener('keydown', onKey);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
@@ -528,6 +546,9 @@ export default function App() {
             minGrid={ui.minGrid}
             maxGrid={ui.maxGrid}
             onGridSize={n => simRef.current?.setGridSize(n)}
+            ruleset={ui.ruleset}
+            allowedRulesets={ui.allowedRulesets}
+            onRuleset={name => simRef.current?.setRuleset(name)}
             onSelect={id => simRef.current?.selectStamp(id)}
             onRotate={() => simRef.current?.rotateStamp()}
             onFlip={() => simRef.current?.flipStamp()}
