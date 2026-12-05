@@ -58,6 +58,7 @@ export default function App() {
   // render and avoids registering features twice. Shared by the effect and the
   // JSX below (the --accent CSS var), so both see the same seed-derived skin.
   const bootRef   = useRef<BootContext | null>(null);
+  const captureSoupRef = useRef<ReturnType<typeof selectOpeningSoup> | null>(null);
   if (!bootRef.current) bootRef.current = initBoot();
   const [ui, setUi] = useState<UiState>({
     playing: true, editing: false, selectedStamp: null,
@@ -83,13 +84,15 @@ export default function App() {
     // The opening soup is a token trait: simplex-noise clustered seed, then a
     // liveness gate that re-rolls soups which stall or fall into a short loop.
     // Captured immutably so Restart replays the exact same generation 0.
-    let grid = selectOpeningSoup(gridN, traits.ruleset, {
+    const openingSoup = captureSoupRef.current ?? selectOpeningSoup(gridN, traits.ruleset, {
       density: traits.seedDensity,
       frequency: traits.noiseFrequency,
       offsetX: traits.noiseOffsetX,
       offsetY: traits.noiseOffsetY,
     }, rng);
-    const initialSoup = cloneGrid(grid); // token's gen-0, captured once at size N
+    if (isCapture) captureSoupRef.current = openingSoup;
+    let grid = cloneGrid(openingSoup);
+    const initialSoup = openingSoup; // token's gen-0, captured once at size N
     history.push(grid);
 
     const tileFor = (n: number) =>
@@ -460,7 +463,7 @@ export default function App() {
         stepFwd();
       }
     }
-    window.addEventListener('keydown', onKey);
+    if (!isCapture) window.addEventListener('keydown', onKey);
 
     // ── Main loop — always runs (orbit + camera glides animate every frame) ─
 
@@ -485,17 +488,38 @@ export default function App() {
     }
 
     if (isCapture) {
-      // Capture path: fast-forward to a full cube (one generation per grid row),
-      // freeze at the isometric corner (ground + UI hidden), render one framed
-      // frame, then tell bootloader the thumbnail is ready.
-      const CAPTURE_GEN = N+1; // grid size → the tower is a complete N×N×N cube
-      while (history.totalGenerations < CAPTURE_GEN) {
-        grid = step(grid, RULESETS[traits.ruleset]);
-        history.push(grid);
-        renderer.commitLayer(history.peek()!);
-      }
-      renderer.renderCapture();
+      // Generation zero is already committed. Advance N times to match the
+      // original still and fill the visible N-layer cube.
+      const mintedRule = RULESETS[traits.ruleset];
+      const advance = () => {
+        grid = step(grid, mintedRule);
+        renderer.commitLayer(innerSnapshot(grid));
+      };
+      for (let generation = 0; generation < N; generation++) advance();
+
+      const frameTop = N + 1;
+      renderer.renderCapture(frameTop);
       capture();
+
+      // Keep feeding frames beyond the GIF duration so recorder startup can
+      // take a moment without running out of animation.
+      const generations = Math.round(6000 / STEP_MS);
+      let advanced = 0;
+      let startedAt: number | undefined;
+
+      function thumbnailFrame(time: number) {
+        startedAt ??= time;
+        const due = Math.min(generations, Math.floor((time - startedAt) / STEP_MS));
+        if (due > advanced) {
+          while (advanced < due) {
+            advance();
+            advanced++;
+          }
+          renderer.renderCapture(frameTop);
+        }
+        if (advanced < generations) raf = requestAnimationFrame(thumbnailFrame);
+      }
+      raf = requestAnimationFrame(thumbnailFrame);
     } else {
       raf = requestAnimationFrame(loop);
     }

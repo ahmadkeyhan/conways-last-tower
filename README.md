@@ -2,7 +2,7 @@
 
 Each generation of Life is one floor of a voxel tower. The bootloader seed fixes the ruleset, the grid-size tier, the voxel shape, the skin, the visual (palette and cap), the rarity, and the opening soup. Restart always returns to that soup.
 
-The live token plays. The thumbnail is the tower after it has grown into a full cube, with the UI hidden.
+The live token plays. The animated thumbnail starts at generation N for an N×N grid, with the UI hidden and the camera fixed on the full cube.
 
 ## Controls
 
@@ -39,7 +39,7 @@ npm run build
 
 `public/bootloader.js` is the boot:web@1.0.0 runtime. Vite copies it into `dist`. Leave the script tag in `index.html` as a plain script. Do not bundle it.
 
-Local seed: `?s=` plus 64 hex characters. Thumbnail path: add `&c=true`.
+Local seed: `?s=` plus 64 hex characters. Add `&c=true` to run the same capture sequence as Bootloader. The sequence plays once per page load.
 
 With `npm run dev` running, open `/sheet.html` to generate batches of 128 tokens. Artwork renders automatically as cards come into view. Select feature values to filter the batch, or click an artwork to open the live token in a new tab. The production build in `dist` excludes the contact sheet.
 
@@ -49,8 +49,8 @@ Zip the **contents** of `dist`, so these sit at the root of the zip:
 
 - `index.html`
 - `bootloader.js`
-- `manifest.json` (`boot:web@1.0.0`, capture mode `trigger`, 1200×1200)
+- `manifest.json` (`boot:web@1.0.0`, capture mode `trigger`, 600×600, 3000 ms GIF)
 
-Upload that zip as a generic-web project. `src/App.tsx` calls `$bootloader.capture()` after the tower is a full cube and one WebGL frame is drawn. Trigger mode waits for that call. The thumbnail is a Three.js frame, so the capture browser needs WebGL.
+Upload that zip as a generic-web project. The app calls `$bootloader.capture()` when it draws the first full cube, then advances at the live token's pace of 12 generations per second with the camera fixed. The capture browser needs WebGL. Bootloader scales the GIF to at most 600 pixels on its longest side and applies a 10 MB limit.
 
 A local Large Day & Night capture (`110×110`, eight soup attempts) took about 140 ms for the soup gate and about 250 ms to fast-forward the cube and draw the frame. That stays on the main thread.

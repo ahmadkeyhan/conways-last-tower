@@ -520,7 +520,7 @@ export class Renderer {
   // Static preview/capture frame: hide the ground, freeze at the classic iso
   // corner, and frame the WHOLE tower cube centered with margin (the live view
   // tracks only the top, which crops the cube in a capture).
-  renderCapture(): void {
+  renderCapture(frameTop = this.totalCommits): void {
     this.ground.visible = false;
     this._angleTarget = null;
     this._camAngle    = Math.PI / 4; // classic isometric corner
@@ -528,9 +528,13 @@ export class Renderer {
     this._pausedAmt = this._pausedTarget = 0;
 
     // Cube geometry: footprint cols×rows, `visible` layers tall, top at totalCommits.
-    const topY    = this.totalCommits;
     const visible = Math.min(this.totalCommits, this.visibleLayers);
-    const centerY = topY - visible / 2;
+    const centerY = frameTop - visible / 2;
+    // As each new layer arrives, lower the stack within the fixed capture frame.
+    const offsetY = frameTop - this.totalCommits;
+    this.historyMesh.position.y = offsetY;
+    this.liveMesh.position.y = offsetY;
+    this.capMesh.position.y = offsetY;
 
     // Projected extents in the (1,1,1) iso orthographic view (world units):
     //   width  = (cols+rows)/√2
@@ -548,7 +552,7 @@ export class Renderer {
     this.camera.updateProjectionMatrix();
 
     // Pivot on the cube center so it sits centered; fog ref = cube top; sun follows.
-    this._towerTopY.value = topY;
+    this._towerTopY.value = frameTop;
     const fh = this.frustumH;
     this._camPivot.set(0, centerY, 0);
     this.sun.position.set(fh * 0.55, centerY + fh * 1.1, fh * 0.3);
