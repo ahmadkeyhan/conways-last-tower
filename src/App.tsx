@@ -488,14 +488,15 @@ export default function App() {
     }
 
     if (isCapture) {
-      // Generation zero is already committed. Advance N times to match the
-      // original still and fill the visible N-layer cube.
+      // Generation zero is already committed. Maze starts at generation 1;
+      // the other rulesets start with a full cube.
       const mintedRule = RULESETS[traits.ruleset];
       const advance = () => {
         grid = step(grid, mintedRule);
         renderer.commitLayer(innerSnapshot(grid));
       };
-      for (let generation = 0; generation < N; generation++) advance();
+      const startGeneration = traits.ruleset === 'maze' ? 1 : N;
+      for (let generation = 0; generation < startGeneration; generation++) advance();
 
       const frameTop = N + 1;
       renderer.renderCapture(frameTop);

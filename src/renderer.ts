@@ -527,9 +527,9 @@ export class Renderer {
     this._editAmt = this._editTarget = 0;
     this._pausedAmt = this._pausedTarget = 0;
 
-    // Cube geometry: footprint cols×rows, `visible` layers tall, top at totalCommits.
-    const visible = Math.min(this.totalCommits, this.visibleLayers);
-    const centerY = frameTop - visible / 2;
+    // Frame the full cube even when the opening stack is only partly built.
+    const cubeHeight = this.visibleLayers;
+    const centerY = frameTop - cubeHeight / 2;
     // As each new layer arrives, lower the stack within the fixed capture frame.
     const offsetY = frameTop - this.totalCommits;
     this.historyMesh.position.y = offsetY;
@@ -540,7 +540,7 @@ export class Renderer {
     //   width  = (cols+rows)/√2
     //   height = (cols+rows + 2·layers)/√6
     const projW = (this.cols + this.rows) / Math.SQRT2;
-    const projH = (this.cols + this.rows + 2 * visible) / Math.sqrt(6);
+    const projH = (this.cols + this.rows + 2 * cubeHeight) / Math.sqrt(6);
     const MARGIN = 1.3; // ~12 % breathing room on the binding axis
     const aspect = this._aspect;
     const h = Math.max(projH, projW / aspect) * MARGIN;
