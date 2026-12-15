@@ -10,7 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
-/captures/*.mp4
+/captures/
 *.local
 
 # Editor directories and files
