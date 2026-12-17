@@ -11,6 +11,7 @@ const SECTIONS: { label: string; category: StampCategory }[] = [
   { label: 'Oscillators', category: 'oscillator' },
   { label: 'Spaceships',  category: 'spaceship' },
   { label: 'Guns',        category: 'gun' },
+  { label: 'Patterns',    category: 'pattern' },
 ];
 
 export type StampPanelProps = {
